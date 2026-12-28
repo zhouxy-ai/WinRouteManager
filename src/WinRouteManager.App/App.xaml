@@ -1,0 +1,22 @@
+<Application x:Class="WinRouteManager.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:conv="clr-namespace:WinRouteManager.App.Converters">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ui:ThemesDictionary Theme="Dark" />
+                <ui:ControlsDictionary />
+            </ResourceDictionary.MergedDictionaries>
+
+            <conv:BoolToVisibilityConverter x:Key="BoolToVis" />
+            <conv:InverseBoolToVisibilityConverter x:Key="InvBoolToVis" />
+            <conv:StringNotEmptyToVisibilityConverter x:Key="StrToVis" />
+            <conv:IntEqualsToVisibilityConverter x:Key="TabToVis" />
+            <conv:IntEqualsToBoolConverter x:Key="TabToBool" />
+            <conv:RuleStatusToBrushConverter x:Key="RuleStatusBrush" />
+            <conv:AdapterKindToBrushConverter x:Key="AdapterKindBrush" />
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

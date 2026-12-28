@@ -1,0 +1,130 @@
+name: Build & Release Windows EXE
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release 版本号（例如 v1.0.0）'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Resolve release tag
+        id: meta
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $tag = "${{ github.event.inputs.tag }}"
+          } else {
+            $tag = "${{ github.ref_name }}"
+          }
+          $ver = $tag.TrimStart('v')
+          echo "tag=$tag" >> $env:GITHUB_OUTPUT
+          echo "version=$ver" >> $env:GITHUB_OUTPUT
+
+      - name: Run unit tests
+        shell: pwsh
+        run: dotnet test WinRouteManager.sln -c Release --verbosity normal
+
+      - name: Publish Self-Contained Single-File EXE (win-x64)
+        shell: pwsh
+        run: |
+          dotnet publish src/WinRouteManager.App/WinRouteManager.App.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:DebugType=None `
+            -p:DebugSymbols=false `
+            -p:Version=${{ steps.meta.outputs.version }} `
+            -o dist/standalone
+
+      - name: Publish Framework-Dependent Single-File EXE (win-x64)
+        shell: pwsh
+        run: |
+          dotnet publish src/WinRouteManager.App/WinRouteManager.App.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained false `
+            -p:PublishSingleFile=true `
+            -p:DebugType=None `
+            -p:DebugSymbols=false `
+            -p:Version=${{ steps.meta.outputs.version }} `
+            -o dist/framework-dependent
+
+      - name: Prepare release assets & SHA256SUMS
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/release | Out-Null
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $standaloneExe = "dist/release/WinRouteManager-$tag-win-x64-standalone.exe"
+          $net8Exe = "dist/release/WinRouteManager-$tag-win-x64-net8.exe"
+
+          Copy-Item "dist/standalone/WinRouteManager.exe" $standaloneExe
+          Copy-Item "dist/framework-dependent/WinRouteManager.exe" $net8Exe
+
+          $h1 = (Get-FileHash $standaloneExe -Algorithm SHA256).Hash.ToLower()
+          $h2 = (Get-FileHash $net8Exe -Algorithm SHA256).Hash.ToLower()
+          @(
+            "$h1  WinRouteManager-$tag-win-x64-standalone.exe"
+            "$h2  WinRouteManager-$tag-win-x64-net8.exe"
+          ) | Out-File -FilePath "dist/release/SHA256SUMS.txt" -Encoding utf8
+
+      - name: Create or update GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $notes = @'
+          ## WinRouteManager __TAG__ (Windows 11 IPv4 多出口路由管理工具)
+
+          ### 下载说明
+          - **WinRouteManager-__TAG__-win-x64-standalone.exe**（推荐）：自包含单文件绿色版，无需安装 .NET 8 运行时，双击 UAC 提权即可运行。
+          - **WinRouteManager-__TAG__-win-x64-net8.exe**：轻量单文件版，需本机已安装 .NET 8 Windows Desktop Runtime。
+
+          ### 主要特性
+          - 支持物理网卡（有线 / Wi-Fi）与 VPN / 代理 TUN 虚拟网卡（WireGuard / Tailscale / Clash·Mihomo / Sing-box / OpenVPN 等）混合多出口。
+          - 启动即 UAC 提权并自动扫描当前默认出口、在线出口列表与规则健康度。
+          - 调用 Windows 原生 `iphlpapi.dll` (`GetBestRoute2` / `CreateIpForwardEntry2` / `DeleteIpForwardEntry2`)，切换后自动复核生效状态。
+          - 支持 VPN 重连断线检测与本地 `rules.json` 一键恢复。
+          '@
+          $notes = $notes.Replace('__TAG__', $tag)
+
+          $PSNativeCommandUseErrorActionPreference = $false
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag `
+              "dist/release/WinRouteManager-$tag-win-x64-standalone.exe" `
+              "dist/release/WinRouteManager-$tag-win-x64-net8.exe" `
+              "dist/release/SHA256SUMS.txt" `
+              --clobber
+          } else {
+            gh release create $tag `
+              "dist/release/WinRouteManager-$tag-win-x64-standalone.exe" `
+              "dist/release/WinRouteManager-$tag-win-x64-net8.exe" `
+              "dist/release/SHA256SUMS.txt" `
+              --target "${{ github.sha }}" `
+              --title "WinRouteManager $tag" `
+              --notes $notes
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
