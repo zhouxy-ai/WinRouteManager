@@ -6,13 +6,13 @@
 
 ```mermaid
 flowchart TD
-    subgraph UI["WinRouteManager.App (WPF + WPF-UI 3.0.5, net8.0-windows)"]
+    subgraph UI["WinRouteManager.App (WPF + WPF-UI 4.3.0, net10.0-windows)"]
         MW["MainWindow.xaml (4 页 Fluent 界面)"]
         VM["MainViewModel (CommunityToolkit.Mvvm)"]
         MF["app.manifest (requireAdministrator UAC)"]
     end
 
-    subgraph CORE["WinRouteManager.Core (纯 C#, net8.0)"]
+    subgraph CORE["WinRouteManager.Core (纯 C#, net10.0)"]
         RS["RoutingService (查出口/改出口/复核/恢复/防呆)"]
         AC["AdapterClassifier (物理 & VPN/TUN 分类与网关推导)"]
         IP["IpValidationHelper (IPv4/CIDR 掩码校验)"]

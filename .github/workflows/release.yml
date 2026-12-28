@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release 版本号（例如 v1.0.0）'
+        description: 'Release 版本号（例如 v1.1.0）'
         required: true
-        default: 'v1.0.0'
+        default: 'v1.1.0'
 
 permissions:
   contents: write
@@ -22,10 +22,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup .NET 8 SDK
+      - name: Setup .NET 10 SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
 
       - name: Resolve release tag
         id: meta
@@ -77,16 +77,16 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist/release | Out-Null
           $tag = "${{ steps.meta.outputs.tag }}"
           $standaloneExe = "dist/release/WinRouteManager-$tag-win-x64-standalone.exe"
-          $net8Exe = "dist/release/WinRouteManager-$tag-win-x64-net8.exe"
+          $net10Exe = "dist/release/WinRouteManager-$tag-win-x64-net10.exe"
 
           Copy-Item "dist/standalone/WinRouteManager.exe" $standaloneExe
-          Copy-Item "dist/framework-dependent/WinRouteManager.exe" $net8Exe
+          Copy-Item "dist/framework-dependent/WinRouteManager.exe" $net10Exe
 
           $h1 = (Get-FileHash $standaloneExe -Algorithm SHA256).Hash.ToLower()
-          $h2 = (Get-FileHash $net8Exe -Algorithm SHA256).Hash.ToLower()
+          $h2 = (Get-FileHash $net10Exe -Algorithm SHA256).Hash.ToLower()
           @(
             "$h1  WinRouteManager-$tag-win-x64-standalone.exe"
-            "$h2  WinRouteManager-$tag-win-x64-net8.exe"
+            "$h2  WinRouteManager-$tag-win-x64-net10.exe"
           ) | Out-File -FilePath "dist/release/SHA256SUMS.txt" -Encoding utf8
 
       - name: Create or update GitHub Release
@@ -96,13 +96,14 @@ jobs:
         run: |
           $tag = "${{ steps.meta.outputs.tag }}"
           $notes = @'
-          ## WinRouteManager __TAG__ (Windows 11 IPv4 多出口路由管理工具)
+          ## WinRouteManager __TAG__ (Windows 11 IPv4 多出口路由管理工具 · .NET 10 LTS)
 
           ### 下载说明
-          - **WinRouteManager-__TAG__-win-x64-standalone.exe**（推荐）：自包含单文件绿色版，无需安装 .NET 8 运行时，双击 UAC 提权即可运行。
-          - **WinRouteManager-__TAG__-win-x64-net8.exe**：轻量单文件版，需本机已安装 .NET 8 Windows Desktop Runtime。
+          - **WinRouteManager-__TAG__-win-x64-standalone.exe**（推荐）：自包含单文件绿色版，无需安装 .NET 10 运行时，双击 UAC 提权即可运行。
+          - **WinRouteManager-__TAG__-win-x64-net10.exe**：轻量单文件版，需本机已安装 .NET 10 Windows Desktop Runtime。
 
           ### 主要特性
+          - 基于 **.NET 10 (LTS)** + **WPF-UI 4.3** 构建，原生适配 Windows 11 浅/深色主题。
           - 支持物理网卡（有线 / Wi-Fi）与 VPN / 代理 TUN 虚拟网卡（WireGuard / Tailscale / Clash·Mihomo / Sing-box / OpenVPN 等）混合多出口。
           - 启动即 UAC 提权并自动扫描当前默认出口、在线出口列表与规则健康度。
           - 调用 Windows 原生 `iphlpapi.dll` (`GetBestRoute2` / `CreateIpForwardEntry2` / `DeleteIpForwardEntry2`)，切换后自动复核生效状态。
@@ -115,13 +116,13 @@ jobs:
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag `
               "dist/release/WinRouteManager-$tag-win-x64-standalone.exe" `
-              "dist/release/WinRouteManager-$tag-win-x64-net8.exe" `
+              "dist/release/WinRouteManager-$tag-win-x64-net10.exe" `
               "dist/release/SHA256SUMS.txt" `
               --clobber
           } else {
             gh release create $tag `
               "dist/release/WinRouteManager-$tag-win-x64-standalone.exe" `
-              "dist/release/WinRouteManager-$tag-win-x64-net8.exe" `
+              "dist/release/WinRouteManager-$tag-win-x64-net10.exe" `
               "dist/release/SHA256SUMS.txt" `
               --target "${{ github.sha }}" `
               --title "WinRouteManager $tag" `

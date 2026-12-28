@@ -1,6 +1,6 @@
 # WinRouteManager — Windows 11 IPv4 多出口路由管理工具
 
-基于 **C# / .NET 8 + WPF (`WPF-UI`)** 构建的 Windows 11 桌面路由管理程序，直接调用系统 `iphlpapi.dll` 原生接口，支持 **物理网卡（以太网 / Wi-Fi）** 与 **VPN / 代理虚拟网卡（WireGuard / Tailscale / Clash·Mihomo TUN / Sing-box TUN / OpenVPN / PPPoE）** 混合多出口场景。
+基于 **C# / .NET 10 (LTS) + WPF (`WPF-UI`)** 构建的 Windows 11 桌面路由管理程序，直接调用系统 `iphlpapi.dll` 原生接口，支持 **物理网卡（以太网 / Wi-Fi）** 与 **VPN / 代理虚拟网卡（WireGuard / Tailscale / Clash·Mihomo TUN / Sing-box TUN / OpenVPN / PPPoE）** 混合多出口场景。
 
 ## 核心能力
 
@@ -18,10 +18,10 @@
 
 前往本仓库的 **Releases** 页面下载自动编译好的 Windows x64 单文件可执行程序：
 
-- `WinRouteManager-vX.Y.Z-win-x64-standalone.exe`（**推荐**）：自包含绿色单文件，无需安装 .NET 8 运行时，双击 UAC 提权即可运行。
-- `WinRouteManager-vX.Y.Z-win-x64-net8.exe`：轻量版，需本机已安装 .NET 8 Desktop Runtime。
+- `WinRouteManager-vX.Y.Z-win-x64-standalone.exe`（**推荐**）：自包含绿色单文件，无需安装 .NET 10 运行时，双击 UAC 提权即可运行。
+- `WinRouteManager-vX.Y.Z-win-x64-net10.exe`：轻量版，需本机已安装 .NET 10 Windows Desktop Runtime。
 
-推送任意 `v*` 标签（如 `git tag v1.0.1 && git push origin v1.0.1`）或在 Actions 页面手动运行 **Build & Release Windows EXE** 即可自动编译测试并发布新版本。
+推送任意 `v*` 标签（如 `git tag v1.1.0 && git push origin v1.1.0`）或在 Actions 页面手动运行 **Build & Release Windows EXE** 即可自动编译测试并发布新版本。
 
 ## 编译与打包（Windows 11）
 
@@ -31,7 +31,7 @@ dotnet build WinRouteManager.sln
 dotnet run --project src\WinRouteManager.App\WinRouteManager.App.csproj
 ```
 
-### 打包为单文件绿色 EXE（目标机器无需安装 .NET 8 运行时）
+### 打包为单文件绿色 EXE（目标机器无需安装 .NET 10 运行时）
 ```powershell
 dotnet publish src\WinRouteManager.App\WinRouteManager.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish\win-x64
 ```

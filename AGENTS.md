@@ -8,7 +8,7 @@
 - **核心功能**：多网络出口场景下的 **IPv4** 路由管理桌面 GUI 程序。
   - 同时支持 **物理网卡**（以太网、Wi-Fi）与 **VPN / 代理虚拟网卡**（WireGuard、Tailscale、Clash/Mihomo TUN、Sing-box TUN、OpenVPN、PPPoE 等）。
   - 输入 IPv4（或 CIDR、域名自动解析 IPv4）实时查询 Windows 内核选出的本地出口，并支持一键修改出口、写入后复核、恢复默认、规则持久化与 VPN 重连后一键恢复。
-- **技术栈**：C# / **.NET 8 (LTS)** + **WPF** + **`WPF-UI` (3.0.5)** + **`CommunityToolkit.Mvvm` (8.3.2)** + **xUnit**。
+- **技术栈**：C# / **.NET 10 (LTS)** + **WPF** + **`WPF-UI` (4.3.0)** + **`CommunityToolkit.Mvvm` (8.4.0)** + **xUnit**。
 - **权限模型（方案 A）**：`src/WinRouteManager.App/app.manifest` 声明 `requireAdministrator`，启动即通过 UAC 提权一次。
 - **协议边界**：当前版本专注 **IPv4**（`IpValidationHelper` 明确拦截 IPv6 并给出友好提示）。
 
@@ -22,13 +22,13 @@ WinRouteManager/
 ├── docs/ARCHITECTURE.md             # 架构图、数据流与扩展指南
 ├── .github/workflows/release.yml    # Windows 原生构建、测试并发布 GitHub Release EXE
 └── src/
-    ├── WinRouteManager.Core/        # 核心路由引擎（TargetFramework: net8.0，无 UI 依赖）
+    ├── WinRouteManager.Core/        # 核心路由引擎（TargetFramework: net10.0，无 UI 依赖）
     │   ├── Native/                  # iphlpapi.dll P/Invoke 与精确内存对齐结构体
     │   ├── Models/                  # EgressAdapter / RouteEntry / RouteLookupResult / ManagedRule
     │   ├── Helpers/                 # IpValidationHelper (IPv4/CIDR 校验与掩码归零)
     │   └── Services/                # AdapterClassifier / IRoutingBackend / WindowsRoutingBackend
     │                                # RoutingService / RuleStoreService / NetworkMonitorService
-    ├── WinRouteManager.App/         # WPF 桌面端（net8.0-windows + EnableWindowsTargeting=true）
+    ├── WinRouteManager.App/         # WPF 桌面端（net10.0-windows + EnableWindowsTargeting=true）
     │   ├── app.manifest             # UAC requireAdministrator + PerMonitorV2 DPI
     │   ├── Converters/              # 值转换器
     │   ├── ViewModels/              # MainViewModel (CommunityToolkit.Mvvm)
@@ -36,7 +36,7 @@ WinRouteManager/
     └── WinRouteManager.Tests/       # xUnit 单元测试（使用 FakeRoutingBackend 模拟 Windows LPM 路由表）
 ```
 
-> **重要设计原则**：保持 `WinRouteManager.Core` 目标框架为 `net8.0`（而非 `net8.0-windows`），并通过 `IRoutingBackend` 隔离所有 Win32 调用，从而保证在 Linux CI / 开发容器与 Windows 本机上都可以直接运行全部单元测试和交叉编译检查。
+> **重要设计原则**：保持 `WinRouteManager.Core` 目标框架为 `net10.0`（而非 `net10.0-windows`），并通过 `IRoutingBackend` 隔离所有 Win32 调用，从而保证在 Linux CI / 开发容器与 Windows 本机上都可以直接运行全部单元测试和交叉编译检查。
 
 ## 3. 常用命令（构建 / 测试 / 发版）
 
@@ -54,7 +54,7 @@ dotnet publish src\WinRouteManager.App\WinRouteManager.App.csproj -c Release -r 
 ```
 
 通过 GitHub Actions 自动打包并发布 Release：
-- 推送 `v*` 标签（例如 `git tag v1.0.1 && git push origin v1.0.1`），或在 GitHub Actions 手动运行 `Build & Release Windows EXE`。
+- 推送 `v*` 标签（例如 `git tag v1.1.0 && git push origin v1.1.0`），或在 GitHub Actions 手动运行 `Build & Release Windows EXE`。
 
 ## 4. 关键不变量与避坑红线（修改代码前必读）
 
@@ -82,7 +82,7 @@ dotnet publish src\WinRouteManager.App\WinRouteManager.App.csproj -c Release -r 
 - `NetworkMonitorService._pinnedCallback` 必须保存为实例字段直到 `CancelMibChangeNotify2` 调用完成，防止 GC 回收委托导致进程崩溃。
 - `NetworkMonitorService.NetworkOrRoutesChanged` 触发在后台线程池，UI 层（`MainViewModel`）必须通过 `Application.Current.Dispatcher.BeginInvoke` 切回 UI 线程刷新集合。
 
-### 4.5 WPF-UI 3.0.5 与 GitHub Actions 注意事项
+### 4.5 WPF-UI 4.x 与 GitHub Actions 注意事项
 - 界面颜色优先使用 `WPF-UI` 动态主题画刷（`{DynamicResource CardBackgroundFillColorDefaultBrush}` 等），保持 `SystemThemeWatcher.Watch(this)` 自动适配 Win11 浅/深色模式。
 - `.github/workflows/release.yml` 使用 `pwsh`：PowerShell here-string 结束符 `'@` 必须独占一行；检测 `gh` CLI 退出码请用 `$LASTEXITCODE`（不要用 `try/catch` 捕获外部命令退出码）。
 
